@@ -51,7 +51,7 @@ ln -s "$TEST_ROOT/harnesses/claude/commands/commit.md" "$HOME/.claude/commands/c
 
 "$TEST_ROOT/install.sh" --only claude >/dev/null
 jq -e '
-  .model == "fable"
+  .model == "opus"
   and .effortLevel == "medium"
   and .runtimeState.keep == true
   and .permissions.defaultMode == "auto"
