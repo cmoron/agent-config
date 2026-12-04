@@ -67,6 +67,11 @@ d'agents.
 ## Contexte
 
 - Sujet sans lien avec le précédent : proposer une session neuve.
+- Ship fait (push ou PR) : proposer une session neuve pour la tâche suivante.
+  Chaque tour relit tout le contexte. `/implement-spec` : une spec par session.
+- Session compagnon sur plusieurs jours : l'état vit dans la mémoire du projet,
+  pas dans le contexte. À chaque jalon, l'y consigner, puis proposer de
+  compacter ou de repartir d'une session neuve.
 - Deux corrections ratées sur le même point : proposer de repartir avec un
   prompt qui intègre l'acquis.
 

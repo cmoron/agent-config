@@ -41,6 +41,9 @@ for harness in claude codex opencode pi; do
   fi
   grep -q 'skill `github-tracker`' "$target"
   grep -q 'point fixe' "$target"
+  # Une session longue relit tout son contexte a chaque tour : on repart apres un ship.
+  grep -q 'Ship fait (push ou PR) : proposer une session neuve' "$target"
+  grep -q 'Session compagnon sur plusieurs jours : l.état vit dans la mémoire du projet' "$target"
   if grep -qi 'sous huit heures' "$target"; then
     printf 'obsolete delegation threshold in %s\n' "$harness" >&2
     exit 1
