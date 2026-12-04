@@ -6,3 +6,4 @@
 ./skills/in-progress/writing-beats
 ./skills/in-progress/writing-fragments
 ./skills/in-progress/writing-shape
+./skills/in-progress/chief-of-staff

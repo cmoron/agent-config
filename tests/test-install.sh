@@ -30,6 +30,9 @@ assert_link_to \
 assert_link_to \
   "$HOME/.agents/skills/writing-shape" \
   "$TEST_ROOT/upstreams/mattpocock-skills/skills/in-progress/writing-shape"
+assert_link_to \
+  "$HOME/.agents/skills/chief-of-staff" \
+  "$TEST_ROOT/upstreams/mattpocock-skills/skills/in-progress/chief-of-staff"
 # Tous les skills sont partages : le home Codex n'en contient aucun, le hub les a tous.
 assert_link_to \
   "$HOME/.agents/skills/wsl-windows-gui" \

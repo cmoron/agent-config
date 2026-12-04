@@ -128,6 +128,9 @@ valide en la tapant. L'agent ne découpe ni ne publie de tickets lui-même. Les 
 - **Effort trop gros et trop flou pour une session** : `/wayfinder` à la place
   du cadrage. Il dresse une carte de tickets de décision sur le tracker et ne
   produit que des décisions. On rejoint ensuite le flow à `/to-spec`.
+- **Agent compagnon sur plusieurs jours** (gros refactor) : `/chief-of-staff`.
+  Il délègue le travail aux sous-agents et garde sa mémoire dans le wiki du
+  projet, qu'il cherche avant d'en créer un.
 - **Forcer une interview** sur une tâche que l'agent a classée petite :
   `/grill-with-docs`, ou `/grill-me` sans trace écrite.
 - **Bug qui résiste** : `diagnosing-bugs`, qui se déclenche seul.
