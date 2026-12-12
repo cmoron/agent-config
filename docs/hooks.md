@@ -43,7 +43,11 @@ La protection porte sur les noms fournis par ces outils. Elle ne couvre pas
 les ecritures par shell, les autres outils ni la resolution des liens symboliques.
 Elle ne constitue pas une sandbox.
 
-Le formatage utilise `ruff format` puis **`ruff check --fix`** pour Python,
+Pour Python, le hook lance `ruff format` puis `ruff check --fix-only --unfixable F401`.
+Ruff garde les imports encore inutilises entre deux editions. Les violations
+restantes relevent du lint du projet. Une erreur d'execution reste un echec.
+
+Les autres formateurs sont
 `rustfmt --edition 2021` pour Rust, `biome format --write` pour TS/JS/JSON/JSONC/CSS,
 et `prettier --write` pour HTML/Markdown/YAML. Ruff peut donc corriger du code,
 au-dela de sa mise en forme. Un outil absent est ignore avec un diagnostic ;

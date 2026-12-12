@@ -87,7 +87,13 @@ for harness in claude codex; do
     "$runtime/scripts/format-on-save.sh" >/dev/null
   grep -Fqx "format --quiet $TEST_TMP/format workspace/example.py" "$HOOK_LOG"
   # F401 non corrige : un import ecrit avant son usage ne doit pas disparaitre.
-  grep -Fqx "check --fix --unfixable F401 --quiet $TEST_TMP/format workspace/example.py" "$HOOK_LOG"
+  grep -Fqx "check --fix-only --unfixable F401 --quiet $TEST_TMP/format workspace/example.py" "$HOOK_LOG"
+  # A partial patch may add an import before its first use.
+  if command -v ruff >/dev/null 2>&1; then
+    printf 'import os\n' >"$TEST_TMP/format workspace/example.py"
+    printf '%s' "$input" | "$runtime/scripts/format-on-save.sh" >/dev/null
+    grep -Fxq 'import os' "$TEST_TMP/format workspace/example.py"
+  fi
 done
 
 # An unavailable formatter is not an error, but it must leave a diagnostic so
