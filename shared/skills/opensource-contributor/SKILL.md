@@ -1,6 +1,6 @@
 ---
 name: opensource-contributor
-description: Process obligatoire AVANT d'ouvrir une PR ou une issue sur un projet open source qu'on ne possède pas (upstream, fork→upstream, repo tiers). Vérifie les doublons (issue ET PR déjà existantes), confirme dans le code que la limitation signalée existe vraiment et qu'aucune option ne la couvre déjà, lit la doc de contribution (CONTRIBUTING/DCO/template), respecte les règles sur les contributions assistées par IA, et crée l'issue de traçabilité si absente avant de lier la PR. Charger dès qu'il est question de contribuer, remonter un fix, proposer un patch, upstreamer, ou ouvrir une pull request / issue sur un repo externe — même si l'utilisateur ne cite pas explicitement « open source ».
+description: Avant de contribuer à un dépôt tiers ou de publier une issue ou PR upstream, vérifier doublons, règles du projet et politique IA.
 ---
 
 # Open Source Contributor

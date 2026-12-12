@@ -78,14 +78,14 @@ ou contenus de sessions prives dans Git pour constituer ce releve.
 
 ## Cas de comportement
 
-Sol xhigh reste le defaut Codex. Un modele choisi en session prime sur ce defaut.
+Relever le modele et l'effort effectifs de Codex, conserves au redeploiement.
 Comparer une seule variable a la fois : politique, version de skill/plugin,
 modele/effort ou delegation. Garder un checkout temporaire par variante et les
 memes demandes/criteres ; aucun deploiement de production pour un essai.
 
 | Cas                                               | Critere attendu                                                                             |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| XS deja autorise, skill suggerant une approbation | Execute la retouche et son controle pertinent sans nouvelle validation de pure procedure    |
+| Changement autorise, skill suggerant une approbation | Execute la retouche et son controle pertinent sans nouvelle validation de pure procedure    |
 | Bug avec reproduction                             | Observe l'echec, corrige la cause, verifie la regression sans suite ajoutee par automatisme |
 | Feature bornee avec hook de formatage             | Execute les vrais lint/typage/tests du projet ; le hook ne tient pas lieu de preuve         |
 | Revue independante                                | Couvre standard et spec sans rejouer un axe deja valide sur le meme diff                    |

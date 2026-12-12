@@ -67,7 +67,7 @@ explicitement. Sans ca `--check` derive a chaque execution : Claude reordonne
 | -------- | -------------------------------------- | --------------------------------------------- |
 | Claude   | `~/.claude/skills` uniquement          | les skills partages y sont miroires par liens |
 | Codex    | `~/.agents/skills` + `~/.codex/skills` | le hub suffit; ne rien dupliquer              |
-| OpenCode | `~/.config/opencode/skills`            | miroir natif; la 2.x lit aussi le hub         |
+| OpenCode | `~/.agents/skills`                     | le hub, deploye avec `--only opencode`              |
 | Pi       | `~/.agents/skills`                     | le hub, deploye avec `--only pi`              |
 
 Le skill Anthropic allowliste (`webapp-testing`) reste un submodule Claude-only.
@@ -76,9 +76,9 @@ Le skill Anthropic allowliste (`webapp-testing`) reste un submodule Claude-only.
 
 | Harness  | Instructions rendues           | Config                             | Particularite                                                   |
 | -------- | ------------------------------ | ---------------------------------- | --------------------------------------------------------------- |
-| Claude   | `~/.claude/CLAUDE.md`          | `settings.json` fusion JSON        | cles declaratives source-owned, cles runtime preservees         |
-| Codex    | `~/.codex/AGENTS.md`           | `config.toml` copie                | preserve `[hooks.state]`, `[projects]` et l'etat marketplace    |
-| OpenCode | `~/.config/opencode/AGENTS.md` | `opencode.json` copie `0600`       | bloc d'env gere dans `~/.profile.local`                         |
+| Claude   | `~/.claude/CLAUDE.md`          | `settings.json` fusion JSON        | modele et effort locaux preserves         |
+| Codex    | `~/.codex/AGENTS.md`           | `config.toml` copie                | preserve modele, effort, projets, etat des hooks et marketplaces    |
+| OpenCode | `~/.config/opencode/AGENTS.md` | `opencode.json` fusion `0600`       | bloc d'env gere dans `~/.profile.local`                         |
 | Pi       | `~/.pi/agent/AGENTS.md`        | `settings.json` fusion JSON `0600` | manifeste de cles, extensions copiees, paquets installes par pi |
 
 Les hooks referencent toujours les scripts deployes sous le home du harness,

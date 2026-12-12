@@ -5,9 +5,8 @@
 set -euo pipefail
 
 MODEL="${PI_SMOKE_MODEL:-claude-bridge/claude-haiku-5-5}"
-# Noms tels que codemode les expose aux scripts (identifiants JavaScript). Les
-# outils interactifs comme ask_user_question n'y figurent pas.
-EXPECTED_TOOLS="bash read edit write subagent_launch web_search fetch_content todo query_docs resolve_library_id agent_send"
+# Noms tels que codemode les expose aux scripts (identifiants JavaScript).
+EXPECTED_TOOLS="bash read edit write subagent_launch web_search fetch_content query_docs resolve_library_id agent_send"
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT

@@ -1,12 +1,12 @@
 ---
 name: stack-ts
-description: Conventions TypeScript/JavaScript — bun uniquement, jamais npm/node. Charger à l'édition de .ts/.tsx, package.json, ou pour une question TypeScript.
+description: Conventions Bun, TypeScript et JavaScript pour nos projets et leurs fichiers package.json.
 ---
 
 # Stack TypeScript
 
 `bun` uniquement — runtime, package manager, bundler, test runner.
-**Jamais npm / pnpm / yarn / node.**
+Ces règles visent nos projets. Conserver Node et les outils exigés par les plugins et dépôts tiers.
 
 ## Commandes
 

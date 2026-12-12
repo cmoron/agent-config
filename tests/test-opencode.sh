@@ -14,14 +14,17 @@ export UNRELATED_RUNTIME_VALUE="keep-me"
 EOF
 chmod 600 "$HOME/.profile.local"
 
-"$TEST_ROOT/install.sh" >/dev/null
+mkdir -p "$HOME/.config/opencode/skills"
+ln -s "$TEST_ROOT/shared/skills/api-design" "$HOME/.config/opencode/skills/api-design"
+"$TEST_ROOT/install.sh" --only opencode >/dev/null
+assert_not_exists "$HOME/.config/opencode/skills/api-design"
 
 grep -Fxq 'export UNRELATED_RUNTIME_VALUE="keep-me"' "$HOME/.profile.local"
 grep -Fxq 'export OPENCODE_DISABLE_CLAUDE_CODE_SKILLS=1' "$HOME/.profile.local"
 [ "$(grep -Fc 'export OPENCODE_DISABLE_CLAUDE_CODE_SKILLS=1' "$HOME/.profile.local")" = 1 ]
 [ "$(path_mode "$HOME/.profile.local")" = 600 ]
 assert_link_to \
-  "$HOME/.config/opencode/skills/api-design" \
+  "$HOME/.agents/skills/api-design" \
   "$TEST_ROOT/shared/skills/api-design"
 
 profile_hash="$(sha256sum "$HOME/.profile.local" | awk '{print $1}')"
@@ -83,7 +86,7 @@ if command -v opencode >/dev/null 2>&1; then
     curl -fsS -g -u "opencode:$oc_password" --get \
       --data-urlencode "location[directory]=$TEST_TMP/oc-project" \
       "http://127.0.0.1:$oc_port/api/skill" >"$TEST_TMP/opencode-skills.json" 2>/dev/null || continue
-    oc_new="$(jq '[.data[] | select(.path | contains("/.config/opencode/skills/"))] | length' \
+    oc_new="$(jq '[.data[] | select(.path | contains("/.agents/skills/"))] | length' \
       "$TEST_TMP/opencode-skills.json" 2>/dev/null || echo -1)"
     if [ "$oc_new" -gt 0 ] && [ "$oc_new" = "$oc_count" ]; then
       break
@@ -100,9 +103,9 @@ if command -v opencode >/dev/null 2>&1; then
   matt_extra_count="$(awk '!/^[[:space:]]*(#|$)/' \
     "$TEST_ROOT/upstreams/mattpocock-extra-skills.txt" | wc -l)"
   expected_skill_count="$((local_skill_count + matt_skill_count + matt_extra_count))"
-  # Les skills integres a OpenCode s'ajoutent a ceux du miroir : ne compter que lui.
+  # Les skills integres a OpenCode s'ajoutent a ceux du hub : ne compter que lui.
   jq -e --argjson expected "$expected_skill_count" \
-    '[.data[] | select(.path | contains("/.config/opencode/skills/"))] | length == $expected' \
+    '[.data[] | select(.path | contains("/.agents/skills/"))] | length == $expected' \
     "$TEST_TMP/opencode-skills.json" >/dev/null
 fi
 

@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Pose dans le projet courant le flow que Cyril a choisi. Trois valeurs :
 
-- `default` : un seul jet, pour un projet jetable.
+- `default` : travail direct sans procédure imposée.
 - `superpowers` : le plugin Superpowers conduit cadrage, plan et exécution.
 - `pocock` : interview, `GLOSSARY.md` et ADR, puis spec, tickets et
   implémentation en parallèle.
@@ -25,7 +25,7 @@ Le déroulé de chaque flow est décrit dans `docs/flows.md` du dépôt
    projet a aussi un `CLAUDE.md`, y écrire la même ligne, car Claude Code ne lit
    alors plus `AGENTS.md`. Une ligne `Flow :` déjà présente est remplacée,
    jamais doublée.
-3. Régler le plugin Superpowers, désactivé dans les réglages globaux, dans
+3. Régler Superpowers uniquement pour ce projet dans
    `.claude/settings.json` du projet :
    - `superpowers` : poser `enabledPlugins["superpowers@claude-plugins-official"]`
      à `true`, en fusionnant avec le contenu existant. Si `claude plugin list`
@@ -41,7 +41,6 @@ Le déroulé de chaque flow est décrit dans `docs/flows.md` du dépôt
 Terminé quand la ligne existe une seule fois dans le projet et que l'état du
 plugin correspond au flow.
 
-Sous Pi, ce skill se lance par `/skill:flow` ; sous OpenCode, par `@flow`. L'activation par projet ne vaut
-que pour Claude Code. Sous Pi et Codex,
-Superpowers est installé globalement : seule la ligne `Flow :` y oriente
-l'agent.
+Sous Pi, ce skill se lance par `/skill:flow` ; sous OpenCode, par `@flow`.
+Seul Claude Code active Superpowers par projet via ce skill.
+Ailleurs, vérifier la disponibilité du plugin avant de promettre ce flow.

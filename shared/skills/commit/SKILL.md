@@ -1,7 +1,6 @@
 ---
 name: commit
-description: Génère un commit message Conventional Commits en analysant le diff. Usage /commit
-whenToUse: Quand l'utilisateur demande de committer, de rédiger un message de commit, ou de préparer un commit à partir des modifications en cours
+description: Rédiger un message Conventional Commits en français ou créer un commit demandé à partir du diff.
 ---
 
 Analyse le diff courant et génère un commit message.
@@ -31,4 +30,4 @@ Règles :
 - Le corps explique le POURQUOI, pas le quoi (le diff montre le quoi)
 - Pas de "wip" ni de "update" vagues
 
-Propose le message et attends confirmation avant de committer.
+Si Cyril a demandé un commit, le créer après vérification du périmètre. Sinon, proposer uniquement le message.

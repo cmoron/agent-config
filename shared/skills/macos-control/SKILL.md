@@ -1,6 +1,6 @@
 ---
 name: macos-control
-description: Piloter macOS depuis un agent de code — captures d'écran, clics, frappe clavier, automatisation d'apps GUI. Charger dès qu'il s'agit de contrôler le Mac, cliquer quelque part, prendre une capture, tester une app native, piloter une interface graphique ou automatiser un outil sans CLI, même si « computer use » n'est jamais prononcé. Donne la règle de choix entre le serveur MCP `computer-use` et le chemin CLI de secours (screencapture / osascript / CGEvent) pour les sessions non interactives, hooks et cron — plus les pièges qui coûtent des heures de faux diagnostics.
+description: Piloter ou tester une app macOS, prendre une capture ou automatiser des clics au moyen de computer-use ou de la CLI.
 ---
 
 # Contrôle macOS

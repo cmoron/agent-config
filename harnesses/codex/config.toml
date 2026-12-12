@@ -1,13 +1,8 @@
-# Le multi-agent est actif, mais Fast reste desactive. Les sous-agents ordinaires
-# utilisent Terra @ high; le travail critique est explicitement route vers Sol.
-#
-# Sol @ xhigh orchestre, conçoit l'architecture et tranche les choix techniques
-# dimensionnants ou pointus.
-# Reserver max aux blocages reels, jamais comme cout fixe de chaque session.
 model = "gpt-6.2-sol"
-model_reasoning_effort = "xhigh"
-approval_policy = "never"
-sandbox_mode = "danger-full-access"
+model_reasoning_effort = "medium"
+approval_policy = "on-request"
+approvals_reviewer = "auto_review"
+sandbox_mode = "workspace-write"
 notify = ["/bin/sh", "-lc", 'exec "$HOME/.codex/scripts/notify-sound.sh"']
 
 [tui]
@@ -54,8 +49,6 @@ default_subagent_reasoning_effort = "high"
 multi_agent_v2 = true
 fast_mode = false
 memories = true
-# Superpowers vient du catalogue distant OpenAI. Ne pas l'installer localement :
-# les deux sources se masquent et le snapshot OpenAI local est plus ancien.
 remote_plugin = true
 
 [memories]
@@ -79,11 +72,6 @@ enabled = false
 source_type = "git"
 source = "https://github.com/anthropics/claude-plugins-official.git"
 
-[marketplaces.ponytail]
-source_type = "git"
-source = "https://github.com/DietrichGebert/ponytail.git"
-ref = "main"
-
 [plugins."clangd-lsp@claude-plugins-official"]
 enabled = true
 
@@ -99,23 +87,14 @@ enabled = true
 [plugins."frontend-design@claude-plugins-official"]
 enabled = true
 
-[plugins."playwright@claude-plugins-official"]
-enabled = false
-
 [plugins."pyright-lsp@claude-plugins-official"]
 enabled = true
 
 [plugins."rust-analyzer-lsp@claude-plugins-official"]
 enabled = true
 
-[plugins."security-guidance@claude-plugins-official"]
-enabled = false
-
 [plugins."skill-creator@claude-plugins-official"]
 enabled = true
 
 [plugins."typescript-lsp@claude-plugins-official"]
-enabled = true
-
-[plugins."ponytail@ponytail"]
 enabled = true

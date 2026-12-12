@@ -17,8 +17,8 @@ prefix_rule(
 
 prefix_rule(
     pattern = ["sudo"],
-    decision = "forbidden",
-    justification = "Run privileged commands manually after review.",
+    decision = "prompt",
+    justification = "Review privileged operations before execution. Use sudo -n.",
     match = ["sudo apt update"],
 )
 

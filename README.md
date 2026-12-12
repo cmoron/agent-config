@@ -22,7 +22,7 @@ Les credentials, sessions, caches et memoires natives restent hors Git.
 ## Installer et verifier
 
 Prerequis : Bash >= 4, Python >= 3.11 avec `tomllib`, Git et `jq`.
-Les plugins Claude actives (codex, ponytail, context7, playwright) exigent
+Les plugins Claude actives (codex, context7, playwright) exigent
 aussi Node.js LTS et `npx` sur le PATH.
 Sur macOS, l'installateur cherche Bash dans les emplacements Homebrew et un
 Python compatible sur le PATH ; `AGENT_CONFIG_PYTHON` force cet interpreteur.
@@ -92,6 +92,20 @@ travailler. Chaque projet choisit son flow (`default`, `superpowers` ou
 `pocock`) par une ligne `Flow :` dans ses instructions, posee par le skill
 `/flow` ; voir [docs/flows.md](docs/flows.md). L'installateur ne cree rien dans
 ces projets.
+
+Pocock reste disponible en entier. Codex, Pi et OpenCode lisent le hub
+`~/.agents/skills`. Claude conserve son miroir. Pi conserve les sous-agents
+pour Pocock. Superpowers reste une option de projet sous Claude.
+
+Le modele choisi dans chaque application survit a la reinstallation. Les
+valeurs du depot servent a initialiser les preferences absentes. Les profils
+nommes Codex et les regles de permission restent geres par le depot.
+
+Pour le travail sans surveillance, Claude utilise Auto et Codex soumet les
+demandes eligibles a Auto-review dans une sandbox `workspace-write`. OpenCode
+refuse notamment `sudo` et Pi garde `cc-safety-net`. Aucun droit systeme
+supplementaire n'est accorde. Quand les privileges sont permis, la consigne
+`sudo -n` evite d'attendre un mot de passe.
 
 ## Documentation operationnelle
 

@@ -24,7 +24,7 @@ export AGENT_CONFIG_WINDOWS_CODEX_DIR=''
 "$TEST_ROOT/install.sh" --only codex >/dev/null
 
 grep -q '^plugin marketplace upgrade claude-plugins-official$' "$AGENT_CONFIG_CODEX_LOG"
-grep -q '^plugin marketplace upgrade ponytail$' "$AGENT_CONFIG_CODEX_LOG"
+if grep -qi ponytail "$AGENT_CONFIG_CODEX_LOG"; then exit 1; fi
 
 "$TEST_PYTHON" - "$TEST_ROOT/harnesses/codex/config.toml" <<'PY' >"$TEST_TMP/expected-plugins"
 import sys

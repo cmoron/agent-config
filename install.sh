@@ -555,12 +555,14 @@ render_claude_settings() {
       | ($runtime * $source)
       | .permissions = $source.permissions
       | .autoMode = $source.autoMode
-      | .model = $source.model
+      | .model = ($runtime.model // $source.model)
+      | .effortLevel = ($runtime.effortLevel // $source.effortLevel)
       | .hooks = $source.hooks
       | .statusLine = $source.statusLine
       | .enabledPlugins = $source.enabledPlugins
       | .extraKnownMarketplaces = $source.extraKnownMarketplaces
-      | .pluginConfigs = ((.pluginConfigs // {}) * ($source.pluginConfigs // {}))
+      | del(.pluginConfigs["ponytail@ponytail"])
+      | if .pluginConfigs == {} then del(.pluginConfigs) else . end
       | if $source | has("env") then .env = $source.env else del(.env) end
       | del(.mcpServers)
     ' "$target" "$source" >"$output"
@@ -569,67 +571,70 @@ render_claude_settings() {
   fi
 }
 
-# Codex stamps refresh metadata into the source-owned [marketplaces.*] sections.
-# Dropping it makes --check drift again after every marketplace upgrade.
-preserve_codex_marketplace_state() {
-  "$PYTHON" - "$1" "$2" <<'PY'
-import sys
-
-output_path, target_path = sys.argv[1], sys.argv[2]
-runtime_keys = ("last_updated", "last_revision")
-
-
-def collect(lines):
-    preserved, section = {}, None
-    for line in lines:
-        if line.startswith("["):
-            section = line.strip() if line.startswith("[marketplaces.") else None
-        elif section and line.split("=", 1)[0].strip() in runtime_keys:
-            preserved.setdefault(section, []).append(line)
-    return preserved
-
-
-with open(target_path, encoding="utf-8") as handle:
-    preserved = collect(handle.read().splitlines())
-if not preserved:
-    raise SystemExit(0)
-
-with open(output_path, encoding="utf-8") as handle:
-    lines = handle.read().splitlines()
-
-merged = []
-for line in lines:
-    merged.append(line)
-    merged.extend(preserved.get(line.strip(), []))
-
-with open(output_path, "w", encoding="utf-8") as handle:
-    handle.write("\n".join(merged) + "\n")
-PY
-}
-
+# Codex owns local preferences and runtime state. Permission policy stays in Git.
 render_codex_config() {
   local output="$1"
   local source="$ROOT/harnesses/codex/config.toml"
   local target="$CODEX_DIR/config.toml"
-  local runtime_state
 
   cp "$source" "$output"
   [ -f "$target" ] || return 0
-  preserve_codex_marketplace_state "$output" "$target"
+  "$PYTHON" - "$output" "$target" <<'PY'
+import json
+import sys
+import tomllib
+from pathlib import Path
 
-  runtime_state="$(mktemp)"
-  awk '
-    /^\[hooks\.state(\]|\.")/ || /^\[projects(\]|\.")/ { keep = 1 }
-    /^\[/ && $0 !~ /^\[hooks\.state(\]|\.")/ && $0 !~ /^\[projects(\]|\.")/ {
-      keep = 0
-    }
-    keep
-  ' "$target" >"$runtime_state"
-  if [ -s "$runtime_state" ]; then
-    printf '\n' >>"$output"
-    cat "$runtime_state" >>"$output"
-  fi
-  rm -f "$runtime_state"
+output, target = map(Path, sys.argv[1:])
+text = target.read_text(encoding="utf-8")
+runtime = tomllib.loads(text)
+desktop = runtime.get("desktop", {})
+app_sections = {
+    "[mcp_servers.node_repl]", "[mcp_servers.node_repl.env]", "[mcp_servers.computer-use]",
+    "[marketplaces.openai-bundled]", "[marketplaces.openai-primary-runtime]",
+    "[tui.model_availability_nux]", "[hooks.state]", "[projects]",
+}
+marketplaces = {}
+state = []
+section = ""
+for line in text.splitlines():
+    if line.startswith("["):
+        section = line.strip()
+    if section in app_sections or section.startswith(("[hooks.state.", "[projects.")):
+        state.append(line)
+    elif section.startswith('[plugins."') and section.endswith(('@openai-bundled"]', '@openai-primary-runtime"]')):
+        state.append(line)
+    elif section.startswith("[marketplaces.") and line.partition("=")[0].strip() in ("last_updated", "last_revision"):
+        marketplaces.setdefault(section, []).append(line)
+
+merged = []
+section = ""
+source = output.read_text(encoding="utf-8")
+defaults = tomllib.loads(source)
+for line in source.splitlines():
+    if line.startswith("["):
+        section = line.strip()
+    key = line.partition("=")[0].strip()
+    if not section and key in ("model", "model_reasoning_effort", "notify") and key in runtime:
+        if runtime[key] != defaults[key]:
+            line = f"{key} = {json.dumps(runtime[key], ensure_ascii=False)}"
+    if line == "[tui]" and "screen_reader_detection_done" in runtime.get("tui", {}):
+        merged.append(line)
+        line = "screen_reader_detection_done = " + json.dumps(runtime["tui"]["screen_reader_detection_done"])
+    if section == "[desktop]":
+        if key == "conversationDetailMode" and key in desktop:
+            line = f"{key} = {json.dumps(desktop[key])}"
+        if key == "followUpQueueMode" and desktop.get("migratedFollowUpQueueToSteer") is True:
+            line = "migratedFollowUpQueueToSteer = true"
+    merged.append(line)
+    merged.extend(marketplaces.get(line.strip(), []))
+
+if state:
+    merged.extend(["", *state])
+result = "\n".join(merged) + "\n"
+tomllib.loads(result)
+output.write_text(result, encoding="utf-8")
+PY
 }
 
 # Source keys win; keys pi writes itself (deviceId, lastChangelogVersion...) stay.
@@ -658,6 +663,9 @@ render_pi_settings() {
       | $runtime
       | with_entries(select(.key as $k | ($previous | index($k) | not) or ($source | has($k))))
       | . * $source
+      | .defaultModel = ($runtime.defaultModel // $source.defaultModel)
+      | .defaultProvider = ($runtime.defaultProvider // $source.defaultProvider)
+      | .defaultThinkingLevel = ($runtime.defaultThinkingLevel // $source.defaultThinkingLevel)
     ' -s "$target" "$source" >"$output"
   else
     jq -S . "$source" >"$output"
@@ -762,7 +770,14 @@ deploy_harness_config() {
       rendered="$(render_temp_for "$CLAUDE_DIR/settings.json")"
       render_claude_settings "$rendered"
       deploy_rendered_file claude "$rendered" "$CLAUDE_DIR/settings.json" "$CLAUDE_DIR" 600 json
-      deploy_copy_file claude "$ROOT/harnesses/claude/ponytail-band" "$CLAUDE_DIR/.ponytail-band" "$CLAUDE_DIR" 644
+      local band="$CLAUDE_DIR/.ponytail-band"
+      if [ -f "$band" ] && [ ! -L "$band" ] && printf 'off\n' | cmp -s - "$band"; then
+        case "$MODE" in
+          check) report_drift claude "$band" obsolete ;;
+          dry-run) plan_backup_existing "$band" "$CLAUDE_DIR" ;;
+          apply) backup_existing "$band" "$CLAUDE_DIR" ;;
+        esac
+      fi
       deploy_scripts claude "$CLAUDE_DIR"
       deploy_link claude "$ROOT/shared/assets" "$CLAUDE_DIR/assets" "$CLAUDE_DIR"
       deploy_named_files claude "$ROOT/harnesses/claude/commands" "$CLAUDE_DIR/commands" "$CLAUDE_DIR"
@@ -783,7 +798,15 @@ deploy_harness_config() {
       deploy_link codex "$ROOT/harnesses/codex/agents" "$CODEX_DIR/agents" "$CODEX_DIR"
       ;;
     opencode)
-      deploy_copy_file opencode "$ROOT/harnesses/opencode/opencode.json" "$OPENCODE_DIR/opencode.json" "$OPENCODE_DIR" 600
+      local config="$OPENCODE_DIR/opencode.json"
+      source="$ROOT/harnesses/opencode/opencode.json"
+      rendered="$(render_temp_for "$config")"
+      if [ -f "$config" ] && [ ! -L "$config" ] && jq -e '.model | type == "string"' "$config" >/dev/null 2>&1; then
+        jq -S --slurpfile live "$config" '.model = $live[0].model' "$source" >"$rendered"
+      else
+        jq -S . "$source" >"$rendered"
+      fi
+      deploy_rendered_file opencode "$rendered" "$config" "$OPENCODE_DIR" 600 json
       rendered="$(render_temp_for "$PROFILE_LOCAL")"
       render_profile_local "$rendered"
       deploy_rendered_file opencode "$rendered" "$PROFILE_LOCAL" "$STATE_DIR" 600
@@ -1114,7 +1137,6 @@ bootstrap_codex_plugins() {
     export CODEX_HOME="$bootstrap_home"
 
     codex plugin marketplace upgrade claude-plugins-official >/dev/null
-    codex plugin marketplace upgrade ponytail >/dev/null
 
     local plugin
     while IFS= read -r plugin; do
@@ -1400,7 +1422,7 @@ deploy_harness_core() {
       bootstrap_codex_plugins
       ;;
     opencode)
-      deploy_specific_skills opencode "$OPENCODE_DIR/skills" "$OPENCODE_DIR" yes
+      deploy_specific_skills opencode "$OPENCODE_DIR/skills" "$OPENCODE_DIR" no
       ;;
   esac
 }
@@ -1508,10 +1530,10 @@ for harness in "${HARNESSES[@]}"; do
   validate_harness_sources "$harness"
 done
 
-# Codex and pi read the hub directly.
+# Codex, OpenCode and Pi read the hub directly.
 for harness in "${HARNESSES[@]}"; do
   case "$harness" in
-    codex|pi)
+    codex|opencode|pi)
       deploy_shared_hub
       break
       ;;

@@ -81,7 +81,7 @@ assert_link_to \
 "$TEST_ROOT/install.sh" --only opencode
 assert_dir "$HOME/.config/opencode/skills"
 assert_link_to \
-  "$HOME/.config/opencode/skills/ask-matt" \
+  "$HOME/.agents/skills/ask-matt" \
   "$TEST_ROOT/upstreams/mattpocock-skills/skills/engineering/ask-matt"
 
 missing_root="$TEST_TMP/missing-upstream-source"

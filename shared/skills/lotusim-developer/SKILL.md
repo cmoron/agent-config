@@ -1,6 +1,6 @@
 ---
 name: lotusim-developer
-description: Build, run, and contribute to LOTUSim (Naval Group's ROS2 + Gazebo + xdyn maritime simulator). Use to install/build LOTUSim, add a vehicle/model, run a simulation with physics, debug a vessel that won't move, or prepare a PR. Essential before any `lotusim`/`gz` command — the architecture (physics = external xdyn co-sim, rendering in Gazebo OR Unity) traps anyone who doesn't know it.
+description: Installer, compiler ou déboguer LOTUSim (ROS 2, Gazebo, Unity, xdyn), simuler un navire ou ajouter un véhicule. Lire avant lotusim ou gz.
 ---
 
 # LOTUSim developer

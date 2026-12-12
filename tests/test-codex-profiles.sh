@@ -26,6 +26,8 @@ if command -v codex >/dev/null 2>&1; then
     jq -e 'type == "array"' "$TEST_TMP/$profile.json" >/dev/null
   done
   rules="$TEST_ROOT/harnesses/codex/rules/default.rules"
+  (cd "$TEST_TMP" && codex execpolicy check --rules "$rules" sudo -n true) |
+    jq -e '.decision == "prompt"' >/dev/null
   for cmd in "rm -fr ." "rm -r -f ." "/bin/rm -rf ." "git clean -fdx" \
     "git push --force-with-lease origin main" "prisma migrate reset" \
     "bunx prisma migrate reset"; do
@@ -49,7 +51,12 @@ linux, windows = map(Path, sys.argv[1:])
 base = tomllib.loads((linux / "config.toml").read_text())
 assert base["model"] == "gpt-6.2-sol"
 assert "multi_agent" not in base["features"]
-assert base["model_reasoning_effort"] == "xhigh"
+assert base["model_reasoning_effort"] == "medium"
+assert base["approval_policy"] == "on-request"
+assert base["approvals_reviewer"] == "auto_review"
+assert base["sandbox_mode"] == "workspace-write"
+assert all(plugin["enabled"] for plugin in base["plugins"].values())
+assert "ponytail" not in base["marketplaces"]
 assert "profiles" not in base and "profile" not in base
 for name, model in {"terra": "gpt-6.1-terra", "luna": "gpt-6-luna", "sol-high": "gpt-6.2-sol"}.items():
     source = linux / f"{name}.config.toml"

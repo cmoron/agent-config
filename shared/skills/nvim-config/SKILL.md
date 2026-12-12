@@ -166,5 +166,5 @@ nvim ~/src/nvim-config/init.lua
 
 # Les changements sont dans le repo versionné
 cd ~/src/nvim-config
-git add -p && git commit
+git diff
 ```

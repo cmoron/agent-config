@@ -10,7 +10,7 @@ l'historique Git.
 | Source                                        | Cible                                                                                                | Strategie                                                                 |
 | --------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | `instructions/common.md` + overlay du harness | `~/.codex/AGENTS.md`, `~/.claude/CLAUDE.md`, `~/.config/opencode/AGENTS.md`, `~/.pi/agent/AGENTS.md` | Rendu avec bandeau genere, copie                                          |
-| `shared/skills/`, skills prives + Matt Pocock | `~/.agents/skills` pour Codex et Pi ; miroirs `~/.claude/skills` et `~/.config/opencode/skills`      | Liens par skill                                                           |
+| `shared/skills/`, skills prives + Matt Pocock | `~/.agents/skills` pour Codex, Pi et OpenCode ; miroir `~/.claude/skills`      | Liens par skill                                                           |
 | Allowlist Anthropic                           | `~/.claude/skills` uniquement                                                                        | Liens vers le sous-module Claude                                          |
 | `shared/scripts/*.sh` + scripts natifs        | `~/.{codex,claude}/scripts`                                                                          | Dossier reel, liens par fichier ; le natif remplace le commun de meme nom |
 | `shared/assets/`                              | `~/.{codex,claude}/assets`                                                                           | Lien de dossier                                                           |
@@ -26,7 +26,7 @@ dans son home natif.
 Les skills prives vivent hors de ce depot public, par defaut dans
 `~/src/agent-skills-private/skills` (depot prive `cmoron/agent-skills-private`),
 autrement dans `AGENT_CONFIG_PRIVATE_SKILLS`. Present, ce dossier est deploye comme
-`shared/skills` (hub, miroirs, copie Windows) ; absent, il est ignore et ses anciens
+`shared/skills` (hub, miroir Claude, copie Windows) ; absent, il est ignore et ses anciens
 liens sont purges. Un nom deja pris par un skill d'agent-config fait echouer
 l'installation.
 
@@ -43,8 +43,7 @@ dossier `scripts` gere est remplace sans modifier sa source. OpenCode conserve
 ses formateurs natifs et ne recoit pas ces hooks shell. Les protocoles et les
 limites sont documentes dans [hooks.md](hooks.md).
 
-Le tronc commun reste court : le contexte tracker, labels et domaine des skills
-Pocock vit dans le skill `github-tracker`, deploye partout, et le tronc n'en
+Le contexte tracker, labels et domaine des skills Pocock vit dans le skill `github-tracker`, deploye partout, et le tronc n'en
 garde que le pointeur.
 
 `--instructions-only` ne touche ni configs, ni skills, ni plugins, ni manifeste
@@ -63,9 +62,26 @@ sans ecriture de l'installateur dans ces projets.
 | `hooks.json`, `rules/default.rules`                             | Memes chemins          | Copies                                              |
 | `agents/`                                                       | `agents`               | Lien de dossier                                     |
 
-Le rendu du fichier principal preserve `[hooks.state]`, `[projects.*]` et les
-cles `last_updated`/`last_revision` des marketplaces declarees. Le reste suit
-la source. Sol xhigh est le defaut ; un choix explicite en session prime.
+Le rendu du fichier principal conserve les valeurs locales de `model`,
+`model_reasoning_effort` et `notify`, les sections `[hooks.state]` et
+`[projects.*]` et les cles `last_updated`/`last_revision` des marketplaces.
+Il preserve aussi les elements ecrits par le client Codex quand ils existent :
+
+- les marketplaces et plugins `openai-bundled` et `openai-primary-runtime` ;
+- les MCP integres `computer-use` et `node_repl`, environnement compris ;
+- `conversationDetailMode`, la migration `migratedFollowUpQueueToSteer` qui
+  remplace `followUpQueueMode`, `screen_reader_detection_done` et
+  `tui.model_availability_nux`.
+
+Les permissions restent gerees dans le depot.
+Sur une installation neuve, le defaut est Sol medium. Les agents specialises
+sont `explore` et `relecteur`.
+
+Codex utilise `workspace-write`, `on-request` et `auto_review`. Les demandes
+eligibles, y compris la regle `prompt` pour sudo, passent par le relecteur
+automatique du harness. Un refus ou un timeout peut empecher l'action.
+Voir [Auto-review](https://developers.openai.com/codex/auto-review/).
+
 Les profils s'utilisent avec `codex --profile terra|luna|sol-high` et sont des
 fichiers voisins, sans tables `[profiles.*]`. Leur chargement est teste avec la
 CLI installee dans un home temporaire, sans appel de modele.
@@ -76,17 +92,17 @@ CLI installee dans un home temporaire, sans appel de modele.
 | ------------------------------- | -------------------------- | ----------------------------------------------- |
 | `settings.json`                 | `~/.claude/settings.json`  | Fusion JSON, mode `0600`                        |
 | `agents/` si present            | `~/.claude/agents`         | Liens par fichier, artefacts tiers preserves    |
-| `ponytail-band`                 | `~/.claude/.ponytail-band` | Copie ; `off` cache la bande du plugin ponytail |
 
-`permissions`, `autoMode`, `model`, `hooks`, `statusLine`, `enabledPlugins`,
+`permissions`, `autoMode`, `hooks`, `statusLine`, `enabledPlugins`,
 `extraKnownMarketplaces` et `env` sont entierement source-owned. Le mode par
 defaut est `auto` : le classifieur refuse puis laisse l'agent continuer, sans
 prompt ; les regles `deny` restent appliquees avant lui. `autoMode` n'est lu que
 depuis `~/.claude/settings.json` ; une entree ajoutee via `/permissions` ou
 `/auto-mode-setup` se reporte ici, sinon `--check` la signale. Les cles
-top-level inconnues sont preservees. `pluginConfigs` est fusionne : les options
-declarees ici s'imposent (`ledger: false` pour ponytail, qui n'ecrit alors plus
-son journal de couts), celles des autres plugins sont preservees.
+top-level inconnues sont preservees. Les choix locaux de `model` et `effortLevel` priment.
+Le nettoyage retire les options de Ponytail dans `pluginConfigs` et sauvegarde
+l'ancien fichier `.ponytail-band` uniquement s'il contient encore la valeur
+deployee. Les options des autres plugins sont conservees.
 
 Le hook `protect-env` porte `onFailure: block` : s'il ne demarre pas ou expire,
 l'ecriture est refusee. La deny list bloque aussi la lecture des `.env` du
@@ -113,11 +129,11 @@ reordonnancement par l'application ne provoque pas de derive.
 `harnesses/opencode/opencode.json` est copie en mode `0600` sous
 `~/.config/opencode/opencode.json`, au format natif OpenCode 2.x. Ollama y est
 detecte automatiquement, sans bloc de provider. `"formatter": {}` active les
-formateurs natifs.
+formateurs natifs. Seul le champ `model` local prime sur la source.
 
 `permissions` est une liste ordonnee ou la derniere regle qui matche gagne, par
 dessus la politique de base qui autorise tout. Elle porte la deny list shell et
-refuse la lecture et l'edition des `.env`, sauf la lecture de `.env.example`.
+refuse `sudo *` ainsi que la lecture et l'edition des `.env`, sauf la lecture de `.env.example`.
 Les commandes composees sont decoupees avant comparaison : une regle contenant
 un pipe ne peut pas matcher. La config est validee contre le schema publie et
 chargee sans avertissement par OpenCode 2.3.2 ; aucune requete modele n'a ete
@@ -125,10 +141,10 @@ lancee.
 
 `harnesses/opencode/env.sh` est insere dans un bloc gere de `~/.profile.local` ;
 le reste du fichier est preserve. Le flag `OPENCODE_DISABLE_CLAUDE_CODE_SKILLS=1`
-isole les skills Claude-only. OpenCode 2.3.2 decouvre aussi les skills du hub
-`~/.agents/skills` sans le miroir natif `~/.config/opencode/skills` ; ce miroir,
-de priorite superieure, est conserve et couvert par `tests/test-opencode.sh`,
-qui interroge le serveur local (`opencode serve`) quand le binaire est present.
+isole les skills Claude-only. OpenCode lit le hub `~/.agents/skills`, y compris
+avec `--only opencode`. L'installation retire les anciens liens geres dans
+`~/.config/opencode/skills` et conserve les fichiers tiers qui y ont priorite.
+Le test de decouverte interroge le serveur local quand le binaire est present.
 Ouvrir un nouveau shell ou sourcer `~/.profile.local` apres installation pour
 que le processus herite du flag. Les tests de decouverte ne valident pas une
 requete au modele Ollama.
@@ -144,7 +160,9 @@ puis par `AGENT_CONFIG_PI_DIR`, prioritaire.
 | cles de `settings.json`     | `.agent-config-managed.json` | Manifeste des cles de premier niveau gerees      |
 | `extensions/*.ts`           | `extensions/`                | Copies de vrais fichiers ; autres noms preserves |
 
-Les cles de la source gagnent ; celles que pi ecrit (`deviceId`,
+Les choix de session `defaultProvider`, `defaultModel` et `defaultThinkingLevel`
+priment sur les valeurs initiales. Les autres cles de la source gagnent. Les
+cles que pi ecrit (`deviceId`,
 `lastChangelogVersion`) sont preservees. Un tableau source remplace celui de la
 cible : un paquet installe a la main avec `pi install` doit etre reporte dans
 `packages`, sinon `--check` le signale et l'installation le retire. Une cle
@@ -209,10 +227,10 @@ si la CLI est disponible et `AGENT_CONFIG_SKIP_PLUGINS` n'est pas `1`. Ils
 peuvent installer/actualiser les plugins declares. Les tests utilisent des CLI
 factices ; un test de copie n'etablit pas l'activation d'un plugin.
 
-Superpowers est declare a `false` : il ne s'active que dans les projets dont
-le flow est `superpowers`, par leur `.claude/settings.json`, que le skill
-`/flow` ecrit. Sous Pi et Codex il reste global. Les trois flows et leur
-deroule sont decrits dans [flows.md](flows.md).
+Les listes globales ne contiennent que les plugins actifs. Les catalogues
+Ponytail ne sont plus enregistres ni actualises. Superpowers reste disponible
+sur demande dans un projet Claude via `/flow superpowers`. Pi conserve
+`pi-subagents` pour Pocock. Voir [flows.md](flows.md).
 
 Les marketplaces `github` s'enregistrent par leur depot. Une marketplace
 `directory` s'enregistre par son chemin, et seulement si ce dossier existe :

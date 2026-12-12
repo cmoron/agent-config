@@ -10,26 +10,58 @@ trap cleanup_test_home EXIT
 
 mkdir -p "$HOME/.claude" "$HOME/.codex" "$HOME/.config/opencode"
 
+printf '%s\n' off >"$HOME/.claude/.ponytail-band"
 cat >"$HOME/.claude/settings.json" <<'EOF'
 {
   "model": "runtime-model",
+  "effortLevel": "high",
   "runtimeState": {"keep": true},
   "env": {"CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1"},
   "mcpServers": {"linear": {"type": "http", "url": "https://mcp.linear.app/mcp"}},
   "autoMode": {"allow": ["runtime-only rule"]},
   "enabledPlugins": {"runtime-only@example": true},
-  "pluginConfigs": {"runtime-only@example": {"options": {"keep": true}}}
+  "pluginConfigs": {"ponytail@ponytail": {"options":{"ledger":false}}, "runtime-only@example": {"options": {"keep": true}}}
 }
 EOF
 
 cat >"$HOME/.codex/config.toml" <<'EOF'
 model = "runtime-model"
+model_reasoning_effort = "high"
+notify = ["desktop-helper"]
 
-[marketplaces.ponytail]
+[desktop]
+conversationDetailMode = "STEPS_PROSE"
+migratedFollowUpQueueToSteer = true
+
+[tui]
+screen_reader_detection_done = true
+
+[tui.model_availability_nux]
+seen = true
+
+[mcp_servers.node_repl]
+command = "desktop-node"
+
+[mcp_servers.node_repl.env]
+TEST = "value"
+
+[mcp_servers.computer-use]
+command = "desktop-helper"
+
+[marketplaces.openai-bundled]
+source_type = "local"
+
+[plugins."browser@openai-bundled"]
+enabled = true
+
+[plugins."pdf@openai-primary-runtime"]
+enabled = false
+
+[marketplaces.claude-plugins-official]
 last_updated = "2026-01-01T00:00:00Z"
 last_revision = "deadbeef"
 source_type = "git"
-source = "https://github.com/DietrichGebert/ponytail.git"
+source = "https://github.com/anthropics/claude-plugins-official.git"
 
 [hooks.state."keep-me"]
 trusted_hash = "runtime-hash"
@@ -38,7 +70,7 @@ trusted_hash = "runtime-hash"
 trust_level = "trusted"
 EOF
 
-cp "$TEST_ROOT/harnesses/opencode/opencode.json" "$HOME/.config/opencode/opencode.json"
+jq '.model = "local/choice"' "$TEST_ROOT/harnesses/opencode/opencode.json" >"$HOME/.config/opencode/opencode.json"
 chmod 644 "$HOME/.config/opencode/opencode.json"
 
 cp "$TEST_ROOT/tests/fixtures/windows-config.toml" "$AGENT_CONFIG_WINDOWS_CODEX_DIR/config.toml"
@@ -51,8 +83,8 @@ ln -s "$TEST_ROOT/harnesses/claude/commands/commit.md" "$HOME/.claude/commands/c
 
 "$TEST_ROOT/install.sh" --only claude >/dev/null
 jq -e '
-  .model == "opus"
-  and .effortLevel == "medium"
+  .model == "runtime-model"
+  and .effortLevel == "high"
   and .runtimeState.keep == true
   and .permissions.defaultMode == "auto"
   and has("env") == false
@@ -64,8 +96,8 @@ jq -e '
   and ([.hooks.PreToolUse[] | select(.matcher | test("Write")) | .hooks[].onFailure] == ["block"])
   and ([.hooks.PreToolUse[].matcher] | index("Skill") == null)
   and ([.hooks[][]?.hooks[]?.command? // empty] | any(contains("rtk")) | not)
-  and ([.enabledPlugins | to_entries[] | select(.value == false) | .key | split("@")[0]] | sort
-       == ["claude-code-setup", "claude-md-management", "skill-creator", "superpowers"])
+  and (.enabledPlugins | all(. == true))
+  and (.extraKnownMarketplaces | has("ponytail") | not)
   and (.hooks.Notification[0].matcher | test("permission_prompt"))
   and .statusLine.command == "$HOME/.claude/scripts/statusline.sh"
   and has("mcpServers") == false
@@ -77,15 +109,13 @@ jq -e '
   and .autoMode.allow[0] == "$defaults"
   and (.autoMode.allow | index("runtime-only rule") == null)
   and (.enabledPlugins["runtime-only@example"] == null)
-  and .pluginConfigs["ponytail@ponytail"].options.ledger == false
+  and (.pluginConfigs | has("ponytail@ponytail") | not)
   and .pluginConfigs["runtime-only@example"].options.keep == true
   and ([.hooks[][]?.hooks[]?.command? // empty]
        | all(contains("/src/claude-config") | not))
 ' "$HOME/.claude/settings.json" >/dev/null
 [ ! -L "$HOME/.claude/settings.json" ]
-# La bande ponytail au-dessus du prompt reste cachee.
-[ "$(cat "$HOME/.claude/.ponytail-band")" = off ]
-[ ! -L "$HOME/.claude/.ponytail-band" ]
+assert_not_exists "$HOME/.claude/.ponytail-band"
 # Le relecteur en lecture seule est impose par le harness, pas demande en prose.
 assert_link_to "$HOME/.claude/agents/relecteur.md" \
   "$TEST_ROOT/harnesses/claude/agents/relecteur.md"
@@ -125,6 +155,19 @@ settings_hash="$(sha256sum "$HOME/.claude/settings.json" | awk '{print $1}')"
 
 "$TEST_ROOT/install.sh" --only codex >/dev/null
 grep -q '^\[hooks.state."keep-me"\]$' "$HOME/.codex/config.toml"
+grep -Fxq 'model = "runtime-model"' "$HOME/.codex/config.toml"
+grep -Fxq 'model_reasoning_effort = "high"' "$HOME/.codex/config.toml"
+grep -Fxq 'notify = ["desktop-helper"]' "$HOME/.codex/config.toml"
+grep -Fxq 'conversationDetailMode = "STEPS_PROSE"' "$HOME/.codex/config.toml"
+grep -Fxq 'migratedFollowUpQueueToSteer = true' "$HOME/.codex/config.toml"
+if grep -q '^followUpQueueMode' "$HOME/.codex/config.toml"; then exit 1; fi
+grep -Fxq 'screen_reader_detection_done = true' "$HOME/.codex/config.toml"
+grep -Fxq '[tui.model_availability_nux]' "$HOME/.codex/config.toml"
+grep -Fxq '[mcp_servers.node_repl.env]' "$HOME/.codex/config.toml"
+grep -Fxq '[mcp_servers.computer-use]' "$HOME/.codex/config.toml"
+grep -Fxq '[marketplaces.openai-bundled]' "$HOME/.codex/config.toml"
+grep -Fxq '[plugins."browser@openai-bundled"]' "$HOME/.codex/config.toml"
+grep -Fxq '[plugins."pdf@openai-primary-runtime"]' "$HOME/.codex/config.toml"
 grep -q '^trusted_hash = "runtime-hash"$' "$HOME/.codex/config.toml"
 grep -q '^\[projects."/home/cyril/src/runtime-project"\]$' "$HOME/.codex/config.toml"
 grep -q '^trust_level = "trusted"$' "$HOME/.codex/config.toml"
@@ -171,7 +214,7 @@ assert_dir "$AGENT_CONFIG_WINDOWS_CODEX_DIR/agents"
 [ ! -L "$AGENT_CONFIG_WINDOWS_CODEX_DIR/scripts" ]
 
 "$TEST_ROOT/install.sh" --only opencode >/dev/null
-jq -S . "$TEST_ROOT/harnesses/opencode/opencode.json" >"$TEST_TMP/source-opencode.json"
+jq -S '.model = "local/choice"' "$TEST_ROOT/harnesses/opencode/opencode.json" >"$TEST_TMP/source-opencode.json"
 jq -S . "$HOME/.config/opencode/opencode.json" >"$TEST_TMP/runtime-opencode.json"
 cmp "$TEST_TMP/source-opencode.json" "$TEST_TMP/runtime-opencode.json"
 # Zero-prompt goal on 2.x: the base policy allows everything and only asks for
@@ -184,6 +227,7 @@ jq -e '(.permissions | any(.effect == "ask") | not)
   and any(.permissions[]; . == {action: "shell", resource: "git push * --force", effect: "deny"})' \
   "$HOME/.config/opencode/opencode.json" >/dev/null
 [ "$(path_mode "$HOME/.config/opencode/opencode.json")" = 600 ]
+"$TEST_ROOT/install.sh" --only opencode --check >/dev/null
 
 "$TEST_ROOT/install.sh" --only pi >/dev/null
 

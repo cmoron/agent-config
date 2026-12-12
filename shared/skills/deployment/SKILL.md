@@ -1,6 +1,6 @@
 ---
 name: deployment
-description: Conventions de déploiement — CI/CD GitHub Actions, gh CLI, Docker/docker-compose, serveurs Debian/Ubuntu, Postgres. Charger pour déployer une application, écrire un workflow CI/CD, ou diagnostiquer un déploiement.
+description: Déployer ou diagnostiquer un service avec GitHub Actions, gh, Docker Compose, Debian/Ubuntu et Postgres.
 ---
 
 # Deployment
@@ -50,7 +50,7 @@ déclarer un déploiement réussi.
 - `docker logs --since` relit tout le fichier de log avant de filtrer (charge et
   blocage sur un gros conteneur). Utiliser `docker logs --tail N`.
 - Commande sudo confiée à l'humain qui fait `git pull` puis `cp` d'une config :
-  merger la PR AVANT de donner la commande, et y mettre un garde-fou
+  vérifier que la PR est déjà intégrée et inclure un garde-fou
   (`grep -q <marqueur> fichier &&`). `nginx -t` valide la syntaxe, pas le
   contenu : un vieux modèle HTTP-only est passé et a cassé le HTTPS de prod.
 - Derrière le nginx de l'hôte (proxy HTTP/1.0), tester gzip et les en-têtes

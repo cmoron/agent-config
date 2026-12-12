@@ -144,14 +144,9 @@
     "pyright-lsp@claude-plugins-official": true,
     "rust-analyzer-lsp@claude-plugins-official": true,
     "frontend-design@claude-plugins-official": true,
-    "skill-creator@claude-plugins-official": false,
-    "superpowers@claude-plugins-official": false,
     "security-guidance@claude-plugins-official": true,
     "context7@claude-plugins-official": true,
-    "claude-md-management@claude-plugins-official": false,
     "playwright@claude-plugins-official": true,
-    "claude-code-setup@claude-plugins-official": false,
-    "ponytail@ponytail": true,
     "clangd-lsp@claude-plugins-official": true,
     "codex@openai-codex": true,
     "swift-lsp@claude-plugins-official": true,
@@ -163,12 +158,6 @@
       "source": {
         "source": "github",
         "repo": "anthropics/claude-plugins-official"
-      }
-    },
-    "ponytail": {
-      "source": {
-        "source": "github",
-        "repo": "DietrichGebert/ponytail"
       }
     },
     "openai-codex": {
@@ -184,12 +173,5 @@
       }
     }
   },
-  "effortLevel": "medium",
-  "pluginConfigs": {
-    "ponytail@ponytail": {
-      "options": {
-        "ledger": false
-      }
-    }
-  }
+  "effortLevel": "medium"
 }
