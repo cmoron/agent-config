@@ -7,16 +7,18 @@
 ⚠️ Le `openclaw` du PATH interactif tape un **Node v18** → erreur _"Node v22+ required"_. Charger NVM puis Node 24 :
 
 ```bash
-export NVM_DIR=~/.nvm; source ~/.nvm/nvm.sh; nvm use 24.18.0
+export NVM_DIR=~/.nvm; source ~/.nvm/nvm.sh; nvm use 24.22.1
 openclaw update --channel stable --dry-run        # prévisualiser
 ```
 
-- Vérifier la contrainte Node de la cible avant : `npm view openclaw@<v> engines` (2026.9.x : `>=24.16 <25 || >=26.1`). Version en place : **2026.9.8** (2026-10-04).
-- ⏱️ **Prévoir l'indisponibilité** : sur notre volume SQLite (~1 Go), l'update passe ~15 min en `validating` (gateway encore up), puis ~5 min de coupure au restart ; `doctor --fix` **arrête la gateway** (~12 min) le temps de migrer hors ligne. Lancer en tâche de fond (> timeout 10 min d'un appel shell).
+- Vérifier la contrainte Node de la cible avant : `npm view openclaw@<v> engines` (2026.12.x : `>=24.16 <25 || >=26.1`, et Node ≥ 24.22.1 recommandé depuis 2026.10.6). Version en place : **2026.12.15** (2026-12-18, depuis 2026.9.8).
+- ⏱️ **Prévoir l'indisponibilité** : 9.8 → 12.15 a pris ~20 min (répétition sur copie de l'état puis bascule, gateway coupée ~3 min), puis `openclaw update repair --yes` et `openclaw doctor --fix --non-interactive` (gateway arrêtée ~4 min). Lancer en tâche de fond sur la VM (`setsid nohup … &`) : ça dépasse le timeout 10 min d'un appel shell.
+- **Avant** : `openclaw backup create --verify --output ~/backups/<dossier>` (~8,5 Go, ~15 min) et copie d'`openclaw.json` ; les migrations SQLite sont sans retour et le doctor ne garde qu'une copie de récupération. Après : diff d'`openclaw.json` (`modelPolicy.allow`, `tools.web.search.provider`, compaction).
 - Post-update : si le doctor plante en `ERR_MODULE_NOT_FOUND …/dist/doctor-*.js`, relancer `openclaw doctor` (l'ancien process importe le nouveau dist). Migrations « unfinished » → `openclaw doctor --fix --non-interactive` puis restart ; sauvegarder `openclaw.json` avant et relire le diff.
-- Le unit `openclaw-gateway.service` doit être en `600` : sinon l'update refuse de rafraîchir l'env service (`[unsafe-permissions]`).
+- Le unit `openclaw-gateway.service` doit être en `600` **et** son dossier `.service.d` sans écriture groupe (`755`) : sinon l'update refuse de rafraîchir l'env service (`[unsafe-permissions]`).
+- `update repair` réaligne le unit sur les valeurs de l'installeur (`StartLimitBurst=10`, `KillMode=mixed`, `TimeoutStopSec=330`, sauvegarde `*.reconcile-*.bak`). Les réglages maison vont en drop-in : `emsign-g3.conf` (NODE_OPTIONS) et `privacy.conf` (`DO_NOT_TRACK=1`). Télémétrie coupée aussi par `openclaw telemetry off` et `update.checkOnStart: false`.
 
-- **Canaux** : `--channel stable|beta|dev` (persisté dans `openclaw.json` → bloc `update`, vide = stable par défaut).
+- **Canaux** : `--channel stable|extended-stable|beta|dev`. `extended-stable` = ligne « LTS » (mois précédent + backports, package seulement, jamais automatique). Persisté dans `openclaw.json` → bloc `update`, vide = stable par défaut.
   - `stable` / `beta` → install **mode npm package** : `openclaw update` résout via le package manager, donc **limité à ce qui est publié** (la beta dist-tag peut pointer = stable). Notre install est en mode package (pas de `.git` dans le dist).
   - `dev` → **bascule en git checkout** (build depuis les sources GitHub) : seul moyen d'avoir du code pas encore packagé, mais bleeding-edge + rebuild à chaque update.
 - `--tag <version|dist-tag|spec>` cible une version précise ; `--dry-run` prévisualise (montre `Target version` + l'action) ; `--no-restart`, `--yes`, `--timeout <s>`.

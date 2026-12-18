@@ -14,6 +14,8 @@ Ce skill fournit le contexte nécessaire pour le maintenir et le faire évoluer.
   à la place de `nas`). La forme `ssh -J nas cyril@192.168.122.100` échoue en
   « Host key verification failed » tant que la clé de la VM n'a pas été acceptée
   une fois en interactif depuis la machine cliente.
+  ⚠️ Plusieurs commandes : `ssh nas ssh … 'a; b'` n'exécute que `a` sur la VM, le reste
+  part sur le NAS. Passer un script par stdin : `ssh nas ssh cyril@192.168.122.100 bash -s <<'EOF' … EOF`.
 - **Config sur VM** : `~/.openclaw/`, qui est le dépôt Git `cmoron/nestor-config`
   (privé). C'est la seule source : il n'y a ni dépôt `~/src/openclaw` ni Ansible.
 - **Service** : `systemctl --user status openclaw-gateway`
@@ -57,7 +59,6 @@ Autres services sur la VM, hors périmètre de ce skill : `openclaw-studio`,
     ├── BOOT.md            # Amorçage de session
     ├── IDENTITY.md        # Identité de l'agent
     ├── STYLE.md           # Conventions de rédaction
-    ├── HEARTBEAT.md       # Tâches des checks périodiques
     ├── TOOLS.md           # Infos setup : comptes, profils, CLIs disponibles
     ├── USER.md            # Profil Cyril + contacts autorisés (Estelle)
     ├── MEMORY.md          # Mémoire persistante de Nestor
@@ -86,11 +87,15 @@ apprentissages stables dans `USER.md`, `SOUL.md` et `memory/long-term.md`.
 
 ## Modèles IA
 
-- **Principal** : `openai/gpt-5.6-sol`, exécuté via le **runtime `codex`** (plugin openclaw)
-- **Fallbacks** : `openai/gpt-5.6-luna`, `openrouter/free`
-- **Heartbeat** : `openrouter/deepseek/deepseek-v4-flash` (modèle dédié, contexte léger)
-- **`model-lab`** : `anthropic/claude-opus-5-5` (banc d'essai)
-- **Providers déclarés** : `ollama`, `nvidia`, `openrouter` (+ OpenAI via le runtime codex)
+- **Principal** : `anthropic/claude-opus-5-5`, via le **runtime `claude-cli`** (abonnement Claude)
+- **Fallbacks** : `anthropic/claude-sonnet-5-5` (claude-cli), `openai/gpt-6-sol` (runtime `codex`)
+- **Utility** : `anthropic/claude-haiku-5-5` ; subagents sur `claude-sonnet-5-5`
+- **Heartbeat** : `openai/gpt-6-luna` via codex (OAuth ChatGPT, deux comptes)
+- **Providers déclarés** : `ollama-cloud` (renommé depuis `ollama` en 2026.12), `nvidia`,
+  `openrouter` (+ OpenAI via codex, Anthropic via claude-cli)
+
+Depuis 2026.10.7, les tours `claude-cli` n'héritent plus de `~/.claude` de la VM
+(`CLAUDE.md`, hooks, plugins, MCP) : seuls le workspace et les MCP d'`openclaw.json` comptent.
 
 ⚠️ Historique : Nestor a tourné sur Gemini. Si tu y reviens un jour, **ne pas prendre un
 modèle « lite » comme principal** — il confond outils natifs et skills.
@@ -120,8 +125,10 @@ maison de `workspace/skills/`. Le tableau peut dater : `ls workspace/skills/` fa
 
 ## Automatismes
 
-- **Heartbeat** : toutes les **30 min**, 08:00–22:30 Europe/Paris, session isolée et
-  contexte léger, sur son propre modèle. Checklist dans `workspace/HEARTBEAT.md`.
+- **Heartbeat** : automation `heartbeat-main` (id `69b823b6…`), toutes les **30 min**,
+  08:00–22:30 Europe/Paris, session isolée, contexte léger, sans livraison. Plus de bloc
+  `agents.defaults.heartbeat` ni de `HEARTBEAT.md` : la checklist vit dans le scratch,
+  `openclaw cron scratch <id>`. Silence = `NO_REPLY` seul (`HEARTBEAT_OK` ne fait plus taire).
 - **Cron** (stocké dans `state/openclaw.sqlite`, table `cron_jobs`, qui fait foi ;
   le tableau peut dater ; `sqlite3` absent de la VM → lire via `openclaw cron list --all`) :
 
@@ -134,7 +141,6 @@ maison de `workspace/skills/`. Le tableau peut dater : `ls workspace/skills/` fa
 | Résumé Hebdo Estelle       | lundi 08:00          | `cron`        | Telegram                    |
 | Daily Crypto Ecosystem     | 07:30 tous les jours | `finance:*`   | —                           |
 | Memory Dreaming            | 03:00 tous les jours | `memory-core` | — (silencieux)              |
-| Skill collection review ×6 | tous les 7 j         | —             | en **erreur** au 2026-10-04 |
 | X Bookmarks Watcher        | 21:00                | `veille`      | **désactivé**               |
 | Reddit Veille              | 21:30                | `veille`      | **désactivé**               |
 
@@ -153,8 +159,9 @@ Ressources VM : **10 GB RAM** et 4 GB de swap. Réduite de 16 le 2026-10-04 sur 
 `virsh setmem openclaw 10G --live --config` puis `virsh setmaxmem openclaw 10G --config`.
 Après restart la gateway tient ~1 GB.
 
-- **Fuite heap connue (2026.9.x)** : le heap JS principal croît ~150 Mo/jour (openclaw#161147,
-  sans fix au 2026-10-04). Contenue par `openclaw-weekly-restart.timer` (user systemd,
+- **Fuite heap connue** : le heap JS principal croît ~150 Mo/jour. Ticket de référence
+  openclaw#158417 (plugins re-matérialisés à chaque reload de config), encore ouvert au
+  2026-12-18 ; la 2026.12.15 corrige plusieurs causes probables, à mesurer. Contenue par `openclaw-weekly-restart.timer` (user systemd,
   dimanche 04:30 Europe/Paris → `openclaw gateway restart`). Retirer le timer quand le fix est livré.
   Le `.service` hardcode le path Node, comme `openclaw-gateway.service` : bumper les deux ensemble.
 - **Suivi** : la gateway logue `[diagnostics/memory]` toutes les 5 min (rss, heap, `workerHeaps`
