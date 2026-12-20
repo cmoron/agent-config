@@ -32,7 +32,6 @@ required_paths=(
   shared/skills/commit/SKILL.md
   shared/skills/github-tracker/SKILL.md
   shared/skills/linear/SKILL.md
-  shared/skills/lotusim-developer/SKILL.md
   shared/skills/macos-control/SKILL.md
   shared/skills/nestor/SKILL.md
   shared/skills/opensource-contributor/SKILL.md
@@ -65,6 +64,15 @@ required_paths=(
 for path in "${required_paths[@]}"; do
   if [ ! -e "$ROOT/$path" ]; then
     printf 'missing required path: %s\n' "$path" >&2
+    exit 1
+  fi
+done
+
+# Skills sortis du depot : lotusim-developer vit depuis le 2026-12-20 dans le
+# depot prive cmoron-lab/lotusim-lab, avec le reste de l'ecosysteme LOTUSim.
+for path in shared/skills/lotusim-developer; do
+  if [ -e "$ROOT/$path" ]; then
+    printf 'retired skill still present: %s\n' "$path" >&2
     exit 1
   fi
 done
