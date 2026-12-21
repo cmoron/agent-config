@@ -47,8 +47,12 @@ Pour Python, le hook lance `ruff format` puis `ruff check --fix-only --unfixable
 Ruff garde les imports encore inutilises entre deux editions. Les violations
 restantes relevent du lint du projet. Une erreur d'execution reste un echec.
 
-Les autres formateurs sont
-`rustfmt --edition 2021` pour Rust, `biome format --write` pour TS/JS/JSON/JSONC/CSS,
+Pour Rust, `rustfmt` recoit l'edition que `cargo fmt` passerait : celle du
+`Cargo.toml` le plus proche, heritee du workspace si besoin, 2015 sans cle et
+2021 hors de tout crate. Avec une edition fixe, une crate 2024 etait reformatee
+en style 2021 (ordre des imports) et `cargo fmt --check` echouait en CI.
+
+Les autres formateurs sont `biome format --write` pour TS/JS/JSON/JSONC/CSS,
 et `prettier --write` pour HTML/Markdown/YAML. Ruff peut donc corriger du code,
 au-dela de sa mise en forme. Un outil absent est ignore avec un diagnostic ;
 un outil present qui echoue ne produit pas un faux succes. Aucun outil n'est

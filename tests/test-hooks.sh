@@ -116,6 +116,74 @@ for harness in claude codex; do
   fi
 done
 
+# rustfmt seul ne lit pas Cargo.toml : sans l'edition du crate, il formate une
+# crate 2024 en style 2021 (ordre des imports) et casse `cargo fmt --check`.
+cat >"$TEST_TMP/bin/rustfmt" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >>"$HOOK_LOG"
+EOF
+chmod +x "$TEST_TMP/bin/rustfmt"
+RUST_WS="$TEST_TMP/rust workspace"
+mkdir -p "$RUST_WS/c2024/src" "$RUST_WS/ws/member/src" "$RUST_WS/ws/inline/src" \
+  "$RUST_WS/c2015/src" "$RUST_WS/loose"
+cat >"$RUST_WS/c2024/Cargo.toml" <<'EOF'
+[package]
+name = "c2024"
+edition = "2024"
+
+[package.metadata.decoy]
+edition = "2018"
+EOF
+cat >"$RUST_WS/ws/Cargo.toml" <<'EOF'
+[workspace]
+members = ["member", "inline"]
+
+[workspace.package]
+edition = "2024"
+EOF
+cat >"$RUST_WS/ws/member/Cargo.toml" <<'EOF'
+[package]
+name = "member"
+edition.workspace = true
+EOF
+cat >"$RUST_WS/ws/inline/Cargo.toml" <<'EOF'
+[package]
+name = "inline"
+edition = { workspace = true }
+EOF
+cat >"$RUST_WS/c2015/Cargo.toml" <<'EOF'
+[package]
+name = "c2015"
+EOF
+for file in c2024/src/main.rs ws/member/src/lib.rs ws/inline/src/lib.rs \
+  c2015/src/lib.rs loose/main.rs; do
+  printf 'fn main() {}\n' >"$RUST_WS/$file"
+done
+export HOOK_LOG="$TEST_TMP/rustfmt.log"
+# Edition attendue : celle de cargo fmt, 2015 sans cle, 2021 hors de tout crate.
+for case in c2024/src/main.rs:2024 ws/member/src/lib.rs:2024 \
+  ws/inline/src/lib.rs:2024 c2015/src/lib.rs:2015 loose/main.rs:2021; do
+  file="${case%:*}"
+  edition="${case##*:}"
+  for harness in claude codex; do
+    if [ "$harness" = codex ]; then
+      input="$(jq -cn --arg cwd "$RUST_WS" --arg file "$file" \
+        '{cwd: $cwd, tool_input: {command: ("*** Begin Patch\n*** Update File: " + $file + "\n*** End Patch")}}')"
+    else
+      input="$(jq -cn --arg cwd "$RUST_WS" --arg file "$file" \
+        '{cwd: $cwd, tool_input: {file_path: $file}}')"
+    fi
+    : >"$HOOK_LOG"
+    printf '%s' "$input" | PATH="$TEST_TMP/bin:$PATH" \
+      "$HOME/.${harness}/scripts/format-on-save.sh" >/dev/null
+    grep -Fqx -- "--edition $edition $RUST_WS/$file" "$HOOK_LOG" || {
+      printf 'rustfmt edition for %s via %s: expected %s, got: %s\n' \
+        "$file" "$harness" "$edition" "$(cat "$HOOK_LOG")" >&2
+      exit 1
+    }
+  done
+done
+
 reject_protect() {
   local hook="$1"
   local input="$2"
