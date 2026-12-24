@@ -35,7 +35,7 @@ La VM **n'a pas de navigateur utilisable** (Chrome sur Xvfb:1 via VNC seulement,
 ```bash
 # 1. Depuis le laptop, ouvrir une session avec le port de callback forwardé
 #    (codex écoute historiquement sur 1455 ; confirmer via le redirect_uri de l'URL affichée)
-ssh -J nas -L 1455:localhost:1455 cyril@192.168.122.100
+ssh -J hz -L 1455:localhost:1455 cyril@192.168.122.100
 
 # 2. Dans cette session, lancer le login SANS --device-code (force le flow navigateur)
 openclaw models auth login --provider openai --force        # --force vire le profil bloqué

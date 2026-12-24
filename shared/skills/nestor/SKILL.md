@@ -1,21 +1,21 @@
 ---
 name: nestor
-description: Maintenir Nestor sur la VM OpenClaw du NAS, son workspace, sa mémoire, ses automatisations et nestor-config. Distinguer Hermes sur la même VM.
+description: Maintenir Nestor sur la VM OpenClaw hébergée par hz, son workspace, sa mémoire, ses automatisations et nestor-config. Distinguer Hermes sur la même VM.
 ---
 
 # Nestor
 
-Nestor est un assistant IA personnel tournant sur une VM KVM locale (NAS), accessible via Telegram.
+Nestor est un assistant IA personnel tournant sur une VM KVM hébergée par le serveur `hz` (sur le NAS jusqu'au 23/12/2026), accessible via Telegram.
 Ce skill fournit le contexte nécessaire pour le maintenir et le faire évoluer.
 
 ## Accès
 
-- **VM** : `ssh nas ssh cyril@192.168.122.100 '<commande>'` (hors LAN : `home.moron.at`
-  à la place de `nas`). La forme `ssh -J nas cyril@192.168.122.100` échoue en
-  « Host key verification failed » tant que la clé de la VM n'a pas été acceptée
-  une fois en interactif depuis la machine cliente.
-  ⚠️ Plusieurs commandes : `ssh nas ssh … 'a; b'` n'exécute que `a` sur la VM, le reste
-  part sur le NAS. Passer un script par stdin : `ssh nas ssh cyril@192.168.122.100 bash -s <<'EOF' … EOF`.
+- **VM** : `ssh -J hz cyril@192.168.122.100 '<commande>'`, depuis une machine dont la clé est dans
+  `~/.ssh/authorized_keys` de la VM. Au premier accès, « Host key verification failed » :
+  ajouter `-o StrictHostKeyChecking=accept-new`.
+  Script long : `ssh -J hz cyril@192.168.122.100 bash -s <<'EOF' … EOF`.
+- ⚠️ **Ne jamais démarrer l'ancienne copie de la VM restée sur le NAS** : deux Nestor en
+  parallèle se disputeraient les sessions Telegram et WhatsApp.
 - **Config sur VM** : `~/.openclaw/`, qui est le dépôt Git `cmoron/nestor-config`
   (privé). C'est la seule source : il n'y a ni dépôt `~/src/openclaw` ni Ansible.
 - **Service** : `systemctl --user status openclaw-gateway`
@@ -132,21 +132,21 @@ maison de `workspace/skills/`. Le tableau peut dater : `ls workspace/skills/` fa
 - **Cron** (stocké dans `state/openclaw.sqlite`, table `cron_jobs`, qui fait foi ;
   le tableau peut dater ; `sqlite3` absent de la VM → lire via `openclaw cron list --all`) :
 
-| Job                        | Quand                | Agent         | Livraison                   |
-| -------------------------- | -------------------- | ------------- | --------------------------- |
-| Rapport Matinal            | 08:00 tous les jours | `cron`        | Telegram                    |
-| Tech Veille                | 21:15 tous les jours | `veille`      | Docmost + Telegram          |
-| Consolidation Mémoire      | 23:00 tous les jours | `cron`        | — (silencieux)              |
-| Bilan Hebdo Santé          | dimanche 18:00       | `cron`        | Telegram                    |
-| Résumé Hebdo Estelle       | lundi 08:00          | `cron`        | Telegram                    |
-| Daily Crypto Ecosystem     | 07:30 tous les jours | `finance:*`   | —                           |
-| Memory Dreaming            | 03:00 tous les jours | `memory-core` | — (silencieux)              |
-| X Bookmarks Watcher        | 21:00                | `veille`      | **désactivé**               |
-| Reddit Veille              | 21:30                | `veille`      | **désactivé**               |
+| Job                    | Quand                | Agent         | Livraison          |
+| ---------------------- | -------------------- | ------------- | ------------------ |
+| Rapport Matinal        | 08:00 tous les jours | `cron`        | Telegram           |
+| Tech Veille            | 21:15 tous les jours | `veille`      | Docmost + Telegram |
+| Consolidation Mémoire  | 23:00 tous les jours | `cron`        | — (silencieux)     |
+| Bilan Hebdo Santé      | dimanche 18:00       | `cron`        | Telegram           |
+| Résumé Hebdo Estelle   | lundi 08:00          | `cron`        | Telegram           |
+| Daily Crypto Ecosystem | 07:30 tous les jours | `finance:*`   | —                  |
+| Memory Dreaming        | 03:00 tous les jours | `memory-core` | — (silencieux)     |
+| X Bookmarks Watcher    | 21:00                | `veille`      | **désactivé**      |
+| Reddit Veille          | 21:30                | `veille`      | **désactivé**      |
 
-## Chrome sur la VM NAS
+## Chrome sur la VM
 
-Chrome tourne en service systemd permanent sur la VM (4 vCPU Ryzen 5 5600GT, 10 GB RAM ; NAS hôte 30 GB) :
+Chrome tourne en service systemd permanent sur la VM (4 vCPU i5-13500, 10 GB RAM ; hôte `hz` 62 GB) :
 
 - Xvfb + Chrome démarrent au boot, redémarrés automatiquement par systemd si crash
 - Sessions Carrefour / Google Keep persistées dans le profil Chrome (`~/.openclaw/browser/chrome-profile`)
@@ -155,7 +155,7 @@ Chrome tourne en service systemd permanent sur la VM (4 vCPU Ryzen 5 5600GT, 10 
 
 ## Mémoire RAM et fuite de la gateway
 
-Ressources VM : **10 GB RAM** et 4 GB de swap. Réduite de 16 le 2026-10-04 sur le NAS, via
+Ressources VM : **10 GB RAM** et 4 GB de swap. Réduite de 16 le 2026-10-04. Se règle sur l'hôte `hz`, via
 `virsh setmem openclaw 10G --live --config` puis `virsh setmaxmem openclaw 10G --config`.
 Après restart la gateway tient ~1 GB.
 
@@ -181,7 +181,7 @@ courant de `~/.openclaw` vers `cmoron/nestor-config` (`nestor-backup.timer`,
 chaque nuit), y compris une édition ratée.
 
 1. Modifier les fichiers dans `~/.openclaw/` sur la VM.
-2. Redémarrer si besoin : `ssh nas ssh cyril@192.168.122.100 'systemctl --user restart openclaw-gateway'`
+2. Redémarrer si besoin : `ssh -J hz cyril@192.168.122.100 'systemctl --user restart openclaw-gateway'`
 3. Vérifier : status + tester via Telegram.
 
 Un clone local de `nestor-config` sert à lire et à chercher (`git pull` d'abord).
