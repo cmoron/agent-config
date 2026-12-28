@@ -100,6 +100,8 @@ prompt ; les regles `deny` restent appliquees avant lui. `autoMode` n'est lu que
 depuis `~/.claude/settings.json` ; une entree ajoutee via `/permissions` ou
 `/auto-mode-setup` se reporte ici, sinon `--check` la signale. Les cles
 top-level inconnues sont preservees. Les choix locaux de `model` et `effortLevel` priment.
+`cleanupPeriodDays` vaut 365 : par defaut Claude Code efface sans prevenir les
+transcripts de plus de 30 jours, or les audits d'historique s'appuient dessus.
 Le nettoyage retire les options de Ponytail dans `pluginConfigs` et sauvegarde
 l'ancien fichier `.ponytail-band` uniquement s'il contient encore la valeur
 deployee. Les options des autres plugins sont conservees.

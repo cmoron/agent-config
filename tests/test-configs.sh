@@ -16,6 +16,7 @@ cat >"$HOME/.claude/settings.json" <<'EOF'
   "model": "runtime-model",
   "effortLevel": "high",
   "runtimeState": {"keep": true},
+  "cleanupPeriodDays": 30,
   "env": {"CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1"},
   "mcpServers": {"linear": {"type": "http", "url": "https://mcp.linear.app/mcp"}},
   "autoMode": {"allow": ["runtime-only rule"]},
@@ -115,6 +116,12 @@ jq -e '
        | all(contains("/src/claude-config") | not))
 ' "$HOME/.claude/settings.json" >/dev/null
 [ ! -L "$HOME/.claude/settings.json" ]
+# Claude Code efface les transcripts apres 30 jours par defaut : les audits d'historique
+# en demandent au moins six mois, et une valeur locale plus courte ne doit pas gagner.
+jq -e '.cleanupPeriodDays == 365' "$HOME/.claude/settings.json" >/dev/null || {
+  printf '%s\n' 'cleanupPeriodDays: 365 jours attendus' >&2
+  exit 1
+}
 assert_not_exists "$HOME/.claude/.ponytail-band"
 # Le relecteur en lecture seule est impose par le harness, pas demande en prose.
 assert_link_to "$HOME/.claude/agents/relecteur.md" \

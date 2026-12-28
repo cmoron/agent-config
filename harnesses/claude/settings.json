@@ -64,6 +64,7 @@
       "Merging a pull request in a github.com/cmoron repository is allowed once its CI checks pass: Cyril is the sole maintainer and delegates delivery to the agent"
     ]
   },
+  "cleanupPeriodDays": 365,
   "model": "opus",
   "hooks": {
     "PostToolUse": [
